@@ -226,7 +226,7 @@ export default {
         })
         .catch((err) => {
           if (!err.__handled) {
-            this.$message.error(err.response?.data?.error || "滑块验证异常");
+            this.$message.error(err.response?.data?.message || "滑块验证异常");
           }
           this.$refs.slider.resetSlider(); // 👈 还原滑块状态
           this.isPassed = false;

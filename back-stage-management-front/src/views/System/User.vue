@@ -383,7 +383,7 @@
       <el-card class="card">
         <div class="header">
           <el-button
-          v-permission="['menu:system:user:add_button']"
+            v-permission="['menu:system:user:add_button']"
             type="primary"
             icon="el-icon-plus"
             @click="openForm()"
@@ -424,7 +424,7 @@
 
             <tbody>
               <template v-for="row in userList">
-                <tr 
+                <tr
                   :key="row.id"
                   :class="rowStatusClass(row)"
                   @mouseenter="handleRowMouseEnter(row)"
@@ -463,11 +463,13 @@
                   </td>
 
                   <td class="col-id">{{ row.id }}</td>
-                  <td class="col-realname">{{ row.real_name || '-' }}</td>
-                  <td class="col-email">{{ row.email || '-' }}</td>
-                  <td class="col-phone">{{ row.phone || '-' }}</td>
-                  <td class="col-department">{{ row.department_name || '-' }}</td>
-                  
+                  <td class="col-realname">{{ row.real_name || "-" }}</td>
+                  <td class="col-email">{{ row.email || "-" }}</td>
+                  <td class="col-phone">{{ row.phone || "-" }}</td>
+                  <td class="col-department">
+                    {{ row.department_name || "-" }}
+                  </td>
+
                   <!-- 角色列 -->
                   <td class="col-roles">
                     <div class="roles-container">
@@ -488,21 +490,27 @@
                       </span>
                     </div>
                   </td>
-                  
+
                   <td class="col-status" align="center">
                     <el-tag :type="row.status === 1 ? 'success' : 'danger'">
                       {{ row.status === 1 ? "启用" : "禁用" }}
                     </el-tag>
                   </td>
-                  <td class="col-last-login-time">{{ formatDateTime(row.last_login_time) }}</td>
-                  <td class="col-last-login-ip">{{ row.last_login_ip || '-' }}</td>
-                  <td class="col-creator">{{ row.creator_name || '-' }}</td>
-                  <td class="col-create-time">{{ formatDateTime(row.create_time) }}</td>
+                  <td class="col-last-login-time">
+                    {{ formatDateTime(row.last_login_time) }}
+                  </td>
+                  <td class="col-last-login-ip">
+                    {{ row.last_login_ip || "-" }}
+                  </td>
+                  <td class="col-creator">{{ row.creator_name || "-" }}</td>
+                  <td class="col-create-time">
+                    {{ formatDateTime(row.create_time) }}
+                  </td>
 
                   <!-- 右侧固定列 -->
                   <td class="sticky-right col-actions" align="center">
                     <el-button
-                    v-permission="['menu:system:user:update_button']"
+                      v-permission="['menu:system:user:update_button']"
                       type="text"
                       size="small"
                       style="color: #67c23a"
@@ -511,7 +519,7 @@
                       编辑
                     </el-button>
                     <el-button
-                    v-permission="['menu:system:user:delete_button']"
+                      v-permission="['menu:system:user:delete_button']"
                       type="text"
                       size="small"
                       style="color: red"
@@ -650,25 +658,25 @@ export default {
     // 根据状态返回CSS类名
     rowStatusClass(row) {
       const classes = [];
-      
+
       // 添加 hover 类
       if (row.id === this.hoverRowId) {
-        classes.push('row-hover');
+        classes.push("row-hover");
       }
-      
+
       // 禁用状态的特殊样式
       if (row.status === 0) {
-        classes.push('row-disabled');
+        classes.push("row-disabled");
       }
-      
-      return classes.join(' ');
+
+      return classes.join(" ");
     },
 
     // 鼠标悬停处理
     handleRowMouseEnter(row) {
       this.hoverRowId = row.id;
     },
-    
+
     handleRowMouseLeave() {
       this.hoverRowId = null;
     },
@@ -730,7 +738,11 @@ export default {
         const paginationHeight = 50; // 分页器高度
 
         this.tableHeight =
-          cardHeight - headerHeight - marginBottom - paddingFix - paginationHeight;
+          cardHeight -
+          headerHeight -
+          marginBottom -
+          paddingFix -
+          paginationHeight;
       }
     },
 
@@ -772,8 +784,7 @@ export default {
           throw new Error(res.data?.message || "获取数据失败");
         }
       } catch (error) {
-        console.error("获取用户列表失败:", error);
-        this.$message.error("获取用户列表失败");
+        
       }
     },
 
@@ -983,7 +994,7 @@ export default {
           table-layout: fixed;
           background-color: v-bind(tableBackgroundColor);
           color: v-bind(tableTextColor);
-          
+
           // 头像单元格样式
           .avatar-cell {
             display: flex;
@@ -1022,7 +1033,7 @@ export default {
           top: 0;
           z-index: 5;
         }
-        
+
         thead::after {
           content: "";
           position: absolute;
@@ -1081,15 +1092,17 @@ export default {
           box-shadow: -2px 0 4px rgba(0, 0, 0, 0.1);
         }
 
-        /* 禁用状态的固定列背景色 */
+        /* 改为：保持不透明底色，用 inset 阴影表达红色调 */
         .row-disabled .sticky-left,
         .row-disabled .sticky-right {
-          background-color: rgba(245, 108, 108, 0.05) !important;
+          background-color: v-bind(tableBackgroundColor) !important;
+          box-shadow: inset 0 0 0 100px rgba(245, 108, 108, 0.05);
         }
 
         .row-disabled:hover .sticky-left,
         .row-disabled:hover .sticky-right {
-          background-color: rgba(245, 108, 108, 0.15) !important;
+          background-color: v-bind(tableBackgroundColor) !important;
+          box-shadow: inset 0 0 0 100px rgba(245, 108, 108, 0.15);
         }
 
         /* 表头中的固定列需要有更高的 z-index */

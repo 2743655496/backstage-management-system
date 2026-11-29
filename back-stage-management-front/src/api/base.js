@@ -27,8 +27,15 @@ const api = {
     get_users:"/api/system/users/",//查询用户列表
     get_user_detail:"/api/system/users/detail_update/",//查询用户详情
     add_user:"/api/system/users/",//添加用户
+    get_qiniu_token:"/api/system/qiniu_token/",//获取七牛云凭证
     update_user:"/api/system/users/detail_update/",//编辑用户
     delete_user:"/api/system/users/delete/",//删除用户
+    get_forms:"/api/system/forms/",                  //查询动态表单列表
+    get_form_detail:"/api/system/forms/",            //查询表单详情（后面拼 pk/）
+    add_form:"/api/system/forms/",                   //添加表单
+    update_form:"/api/system/forms/",                //编辑表单（后面拼 pk/）
+    delete_form:"/api/system/forms/",                //删除表单（后面拼 pk/delete/）
+    check_form_code:"/api/system/forms/check_code/",                //标识检验接口
 
 
 }

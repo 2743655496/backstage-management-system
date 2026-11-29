@@ -96,7 +96,7 @@
                     编辑
                   </el-button>
                   <el-button
-                  v-permission="['menu:system:permission:delete_button']"
+                    v-permission="['menu:system:permission:delete_button']"
                     type="text"
                     size="small"
                     @click="deleteRow(row)"
@@ -105,17 +105,17 @@
                     删除
                   </el-button>
                   <span
-                      class="no-permission-tag"
-                      v-permission="{
-                        mode: 'not',
-                        codes: [
+                    class="no-permission-tag"
+                    v-permission="{
+                      mode: 'not',
+                      codes: [
                         'menu:system:permission:add_button',
-                          'menu:system:permission:delete_button',
-                          'menu:system:permission:update_button',
-                        ],
-                      }"
-                      >无操作权限</span
-                    >
+                        'menu:system:permission:delete_button',
+                        'menu:system:permission:update_button',
+                      ],
+                    }"
+                    >无操作权限</span
+                  >
                 </td>
               </tr>
             </template>
@@ -263,28 +263,43 @@ export default {
     },
 
     fetchPermissions() {
+      // 1. 先收集当前树中所有节点的展开状态（按 id 记录）
+      //    初始化时 permissionTree 为空，map 也是空的，
+      //    回填后所有节点 expanded 都是 false，符合初始化默认折叠
+      const expandedMap = {};
+      const collectExpanded = (nodes) => {
+        if (!nodes || !nodes.length) return;
+        nodes.forEach((node) => {
+          // 只记录展开的节点，折叠的不用记（默认就是折叠）
+          if (node.expanded) {
+            expandedMap[node.id] = true;
+          }
+          if (node.children && node.children.length) {
+            collectExpanded(node.children);
+          }
+        });
+      };
+      collectExpanded(this.permissionTree);
+
       getPermissions()
         .then((res) => {
-          // ⭐ 初始化 expanded 为 false（默认折叠状态）
+          // 2. 用 expandedMap 回填展开状态
           const initExpanded = (nodes) => {
             return nodes.map((node) => {
-              // 创建新对象，确保响应式
               const newNode = {
                 ...node,
-                expanded: false, // 默认折叠
+                // 之前展开过的节点保持展开；否则折叠
+                expanded: !!expandedMap[node.id],
               };
-
-              // 递归处理子节点
               if (newNode.children && newNode.children.length) {
                 newNode.children = initExpanded(newNode.children);
               }
-
               return newNode;
             });
           };
 
           this.permissionTree = initExpanded(res.data.data || []);
-          // 重置版本号
+          // 重置版本号，触发 flatTree 重新计算
           this.treeVersion = 0;
         })
         .catch(() => {});
@@ -400,7 +415,7 @@ export default {
         top: 0;
         z-index: 5;
       }
-      
+
       thead::after {
         content: "";
         position: absolute;
@@ -467,15 +482,15 @@ export default {
       .row-button td {
         background-color: v-bind(permissionButtonBgColor) !important;
       }
-      
+
       .row-button:hover td {
         background-color: v-bind(permissionButtonHoverBgColor) !important;
       }
-      
+
       .row-api td {
         background-color: v-bind(permissionApiBgColor) !important;
       }
-      
+
       .row-api:hover td {
         background-color: v-bind(permissionApiHoverBgColor) !important;
       }
@@ -496,23 +511,23 @@ export default {
         background-color: v-bind(tableBackgroundColor);
         box-shadow: -2px 0 4px rgba(0, 0, 0, 0.1);
       }
-      
+
       /* 特殊类型行的固定列背景色 */
       .row-button .sticky-left,
       .row-button .sticky-right {
         background-color: v-bind(permissionButtonBgColor) !important;
       }
-      
+
       .row-button:hover .sticky-left,
       .row-button:hover .sticky-right {
         background-color: v-bind(permissionButtonHoverBgColor) !important;
       }
-      
+
       .row-api .sticky-left,
       .row-api .sticky-right {
         background-color: v-bind(permissionApiBgColor) !important;
       }
-      
+
       .row-api:hover .sticky-left,
       .row-api:hover .sticky-right {
         background-color: v-bind(permissionApiHoverBgColor) !important;

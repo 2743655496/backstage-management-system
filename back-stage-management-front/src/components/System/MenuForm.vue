@@ -308,6 +308,7 @@ export default {
             .then(() => {
               this.$message.success("菜单修改成功");
               this.$emit("refresh");
+              this.$store.dispatch("PermissionModule/fetchPermissions", null, { root: true });
               this.handleClose();
             })
             .catch((err) => {
@@ -324,6 +325,7 @@ export default {
             .then((res) => {
               this.$message.success("添加菜单成功");
               this.$emit("refresh");
+              this.$store.dispatch("PermissionModule/fetchPermissions", null, { root: true });
               this.handleClose();
             })
             .catch((err) => {

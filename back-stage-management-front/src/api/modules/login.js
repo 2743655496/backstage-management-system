@@ -1,5 +1,5 @@
 /**
- * 所有的请求函数
+ * 登录模块所有的请求函数
  */
 import ajax from "@/api/ajax"
 import base from "@/api/base"
@@ -9,8 +9,8 @@ import base from "@/api/base"
  * 登录
  * 参数：username,password,slider_token,remember
  */
-export const toLogin = (params) => {
-  return ajax.post(base.login, params)
+export const toLogin = (data) => {
+  return ajax.post(base.login, data)
 }
 
 /**
@@ -18,8 +18,8 @@ export const toLogin = (params) => {
  * 参数：trail
  */
 
-export const toslider_verify = (params) => {
-  return ajax.post(base.slider_verify, params)
+export const toslider_verify = (data) => {
+  return ajax.post(base.slider_verify, data)
 }
 
 /**

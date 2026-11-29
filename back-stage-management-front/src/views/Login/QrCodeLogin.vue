@@ -2,7 +2,7 @@
   <el-container class="loginform">
     <el-header></el-header>
     <el-main>
-        验证码登录
+        扫码登录
     </el-main>
     <el-footer style="height: 30px; font-size: 10px">
       <span>© 2025 the-end-of-the-dream. All rights reserved.</span>

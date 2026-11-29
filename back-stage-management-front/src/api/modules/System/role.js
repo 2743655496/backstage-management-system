@@ -14,11 +14,11 @@ export const toGetRoleDetail = (id) => {
   return ajax.get(`${base.get_role_detail}${id}/`)
 }
 
-export const toAddRole = (params) => {
-  return ajax.post(`${base.add_role}`, params)
+export const toAddRole = (data) => {
+  return ajax.post(`${base.add_role}`, data)
 }
 
-export const toUpdateRole = (id, params) => {
-  return ajax.post(`${base.update_role}${id}/`, params)
+export const toUpdateRole = (id, data) => {
+  return ajax.post(`${base.update_role}${id}/`, data)
 }
 

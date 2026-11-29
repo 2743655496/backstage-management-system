@@ -13,10 +13,10 @@ export const toDeleteDepartment = (id) => {
   return ajax.post(`${base.delete_department}${id}/`)
 }
 
-export const toAddDepartment = (params) => {
-  return ajax.post(`${base.add_department}`, params)
+export const toAddDepartment = (data) => {
+  return ajax.post(`${base.add_department}`, data)
 }
 
-export const toUpdateDepartment = (id, params) => {
-  return ajax.post(`${base.update_department}${id}/`, params)
+export const toUpdateDepartment = (id, data) => {
+  return ajax.post(`${base.update_department}${id}/`, data)
 }

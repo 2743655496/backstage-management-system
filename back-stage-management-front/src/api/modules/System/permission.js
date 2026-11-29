@@ -9,10 +9,10 @@ export const toDeletePermission = (id) => {
   return ajax.post(`${base.delete_permission}${id}/`)
 }
 
-export const toAddPermission = (params) => {
-  return ajax.post(`${base.add_permission}`, params)
+export const toAddPermission = (data) => {
+  return ajax.post(`${base.add_permission}`, data)
 }
 
-export const toUpdatePermission = (id, params) => {
-  return ajax.post(`${base.update_permission}${id}/`, params)
+export const toUpdatePermission = (id, data) => {
+  return ajax.post(`${base.update_permission}${id}/`, data)
 }

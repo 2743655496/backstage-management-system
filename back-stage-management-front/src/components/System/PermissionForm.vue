@@ -222,7 +222,9 @@ export default {
         const res = await getMenus();
         this.menuOptions = this.transformToTree(res.data.data || []);
       } catch (err) {
-        this.$message.error("菜单加载失败");
+        if (!err.__handled) {
+                this.$message.error("菜单加载失败");
+              }
       }
     },
     transformToTree(data) {

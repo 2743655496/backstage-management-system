@@ -79,11 +79,16 @@
 
                 <!-- 右侧固定列 -->
                 <td class="sticky-right col-actions" align="center">
-                  <el-button type="text" size="small" @click="addChild(row)" v-permission="['menu:system:menu:add_button']">
+                  <el-button
+                    type="text"
+                    size="small"
+                    @click="addChild(row)"
+                    v-permission="['menu:system:menu:add_button']"
+                  >
                     新增下级
                   </el-button>
                   <el-button
-                  v-permission="['menu:system:menu:update_button']"
+                    v-permission="['menu:system:menu:update_button']"
                     type="text"
                     size="small"
                     @click="editRow(row)"
@@ -92,7 +97,7 @@
                     编辑
                   </el-button>
                   <el-button
-                  v-permission="['menu:system:menu:delete_button']"
+                    v-permission="['menu:system:menu:delete_button']"
                     type="text"
                     size="small"
                     @click="deleteRow(row)"
@@ -101,17 +106,17 @@
                     删除
                   </el-button>
                   <span
-                      class="no-permission-tag"
-                      v-permission="{
-                        mode: 'not',
-                        codes: [
+                    class="no-permission-tag"
+                    v-permission="{
+                      mode: 'not',
+                      codes: [
                         'menu:system:menu:add_button',
-                          'menu:system:menu:delete_button',
-                          'menu:system:menu:update_button',
-                        ],
-                      }"
-                      >无操作权限</span
-                    >
+                        'menu:system:menu:delete_button',
+                        'menu:system:menu:update_button',
+                      ],
+                    }"
+                    >无操作权限</span
+                  >
                 </td>
               </tr>
             </template>
@@ -242,33 +247,47 @@ export default {
     },
 
     fetchMenus() {
+      // 1. 先收集当前树中所有节点的展开状态（按 id 记录）
+      //    初始化时 menuTree 为空，map 也是空的，
+      //    回填后所有节点 expanded 都是 false，符合初始化默认折叠
+      const expandedMap = {};
+      const collectExpanded = (nodes) => {
+        if (!nodes || !nodes.length) return;
+        nodes.forEach((node) => {
+          // 只记录展开的节点，折叠的不用记（默认就是折叠）
+          if (node.expanded) {
+            expandedMap[node.id] = true;
+          }
+          if (node.children && node.children.length) {
+            collectExpanded(node.children);
+          }
+        });
+      };
+      collectExpanded(this.menuTree);
+
       getMenus()
         .then((res) => {
-          // ⭐ 初始化 expanded 为 false（默认折叠状态）
+          // 2. 用 expandedMap 回填展开状态
           const initExpanded = (nodes) => {
             return nodes.map((node) => {
-              // 创建新对象，确保响应式
               const newNode = {
                 ...node,
-                expanded: false, // 默认折叠
+                // 之前展开过的节点保持展开；否则折叠
+                expanded: !!expandedMap[node.id],
               };
-
-              // 递归处理子节点
               if (newNode.children && newNode.children.length) {
                 newNode.children = initExpanded(newNode.children);
               }
-
               return newNode;
             });
           };
 
           this.menuTree = initExpanded(res.data.data || []);
-          // 重置版本号
+          // 重置版本号，触发 flatTree 重新计算
           this.treeVersion = 0;
         })
         .catch((error) => {
-          console.error("获取菜单数据失败:", error);
-          this.$message.error("获取菜单数据失败");
+
         });
     },
 
@@ -305,6 +324,9 @@ export default {
             .then(() => {
               this.$message.success("菜单删除成功");
               this.fetchMenus();
+              this.$store.dispatch("PermissionModule/fetchPermissions", null, {
+                root: true,
+              });
             })
             .catch((err) => {
               this.$message.error(err.response?.data?.error || "菜单删除失败");

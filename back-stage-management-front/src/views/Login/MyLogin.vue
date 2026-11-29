@@ -126,7 +126,7 @@ export default {
     
   },
   methods: {
-    ...mapActions("LightModule", ["toggleLight","textColor"]),
+    ...mapActions("LightModule", ["toggleLight"]),
     ...mapActions("LanguageModule", ["changeLanguage"]),
     /**
      * 切换语言

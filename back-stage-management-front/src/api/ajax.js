@@ -8,6 +8,17 @@ let isRefreshing = false;
 let requestsQueue = [];
 let hasLoggedOut = false; // ✅ 防止重复登出提示和跳转
 
+// ✅ 网络错误提示去重：记录最近一次提示时间和消息
+let lastNetworkErrorTime = 0;
+const NETWORK_ERROR_DEDUPE_WINDOW = 1500; // 1.5 秒内同一网络错误只提示一次
+
+function showNetworkErrorOnce(msg) {
+  const now = Date.now();
+  if (now - lastNetworkErrorTime < NETWORK_ERROR_DEDUPE_WINDOW) return;
+  lastNetworkErrorTime = now;
+  Message.error(msg);
+}
+
 const service = axios.create({
   baseURL: base.baseUrl,
   timeout: 5000,
@@ -26,8 +37,14 @@ service.interceptors.response.use(
   async error => {
     const { response, config } = error;
 
+    // ❗ 无响应（网络断开、超时、DNS 失败等）→ 去重提示
     if (!response) {
-      Message.error('网络连接失败，请检查您的网络设置');
+      // 超时单独提示（可选：也走去重）
+      if (error.code === 'ECONNABORTED') {
+        showNetworkErrorOnce('请求超时，请稍后重试');
+      } else {
+        showNetworkErrorOnce('网络连接失败，请检查您的网络设置');
+      }
       error.__handled = true;
       return Promise.reject(error);
     }
@@ -46,7 +63,7 @@ service.interceptors.response.use(
           } else {
             clearRequestQueue();
             handleLogout();
-            return Promise.reject('未登录或登录已过期');
+            return Promise.reject('登录已过期');
           }
         } catch (e) {
           clearRequestQueue();
@@ -122,7 +139,7 @@ function handleLogout() {
   store.dispatch('PermissionModule/clearPermissions');
   store.dispatch('MenuStateModule/clearAllMenus');
   store.dispatch('LockModule/clearLock');
-  Message.error('未登录或登录已过期');
+  Message.error('登录已过期');
   router.push({ name: 'Login' });
 }
 

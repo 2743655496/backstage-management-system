@@ -11,7 +11,6 @@ const baseRoutes = [
     path: '/',
     redirect: '/dashboard/analysis'
   },
-
   {
     path: '/auth/login',
     name: 'Auth',
@@ -52,11 +51,11 @@ const baseRoutes = [
     meta: { requiresAuth: true },
     component: () => import('@/views/ErrorPages/NotFound.vue')
   },
-  {
-    path: '/about',
-    name: 'about',
-    component: () => import('@/views/Test.vue')
-  }
+  // {
+  //   path: '/about',
+  //   name: 'about',
+  //   component: () => import('@/views/Test.vue')
+  // }
 ]
 
 const router = new VueRouter({

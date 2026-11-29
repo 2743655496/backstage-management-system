@@ -17,12 +17,12 @@ export const toDisableUser = (id) => {
   return ajax.post(`${base.delete_user}${id}/`, { action: 'disable' })
 }
 
-export const toAddUser = (params) => {
-  return ajax.post(base.add_user, params)
+export const toAddUser = (data) => {
+  return ajax.post(base.add_user, data)
 }
 
-export const toUpdateUser = (id, params) => {
-  return ajax.post(`${base.update_user}${id}/`, params)
+export const toUpdateUser = (id, data) => {
+  return ajax.post(`${base.update_user}${id}/`, data)
 }
 
 export const toGetUserDetail = (id) => {

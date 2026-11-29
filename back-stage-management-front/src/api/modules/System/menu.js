@@ -5,12 +5,12 @@ export const getMenus = () => {
   return ajax.get(base.get_menu);
 }
 
-export const toAddMenu = (params) => {
-  return ajax.post(base.add_menu, params)
+export const toAddMenu = (data) => {
+  return ajax.post(base.add_menu, data)
 }
 
-export const toUpdateMenu = (id,params) => {
-  return ajax.post(`${base.update_menu}${id}/`, params)
+export const toUpdateMenu = (id,data) => {
+  return ajax.post(`${base.update_menu}${id}/`, data)
 }
 
 export const toDeleteMenu = (id) => {

@@ -621,7 +621,7 @@ export default {
           throw new Error(res.data?.message || "获取数据失败");
         }
       } catch (error) {
-        console.error("获取角色列表失败:", error);
+        
       }
     },
 
@@ -882,15 +882,16 @@ export default {
           box-shadow: -2px 0 4px rgba(0, 0, 0, 0.1);
         }
 
-        /* 禁用状态的固定列背景色 */
         .row-disabled .sticky-left,
         .row-disabled .sticky-right {
-          background-color: rgba(245, 108, 108, 0.05) !important;
+          background-color: v-bind(tableBackgroundColor) !important;
+          box-shadow: inset 0 0 0 100px rgba(245, 108, 108, 0.05);
         }
 
         .row-disabled:hover .sticky-left,
         .row-disabled:hover .sticky-right {
-          background-color: rgba(245, 108, 108, 0.15) !important;
+          background-color: v-bind(tableBackgroundColor) !important;
+          box-shadow: inset 0 0 0 100px rgba(245, 108, 108, 0.15);
         }
 
         /* 表头中的固定列需要有更高的 z-index */
@@ -959,7 +960,6 @@ export default {
         .col-actions {
           width: 180px;
           min-width: 180px;
-          
         }
 
         /* 修复表格滚动时的边框问题 */

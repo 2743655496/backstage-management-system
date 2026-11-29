@@ -359,7 +359,6 @@ export default {
       });
 
       this.form = {
-        id: null,
         username: "",
         password: "",
         real_name: "",
@@ -380,10 +379,9 @@ export default {
 
         const isEdit = !!this.form.id;
         const payload = { ...this.form };
-
+        delete payload.id;
         if (isEdit && !payload.password) {
           delete payload.password;
-          delete payload.id;
         }
 
         if (isEdit) {
