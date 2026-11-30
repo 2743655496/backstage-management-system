@@ -2,8 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from django.core.paginator import Paginator
-from django.db.models import Q
-
+from utils.response import ApiResponse
 from user_management.models import DynamicForm
 from user_management.serializers.form_serializers import (
     DynamicFormSerializer,
@@ -62,10 +61,7 @@ class DynamicFormListCreateView(APIView):
                     search_params['id'] = id_filter
                     has_search_params = True
                 except (ValueError, TypeError):
-                    return Response({
-                        'success': False,
-                        'message': 'id 参数格式错误'
-                    }, status=status.HTTP_400_BAD_REQUEST)
+                    return ApiResponse.error('id 参数格式错误',400)
 
             if status_filter != '':
                 try:
@@ -75,10 +71,7 @@ class DynamicFormListCreateView(APIView):
                         search_params['status'] = status_filter
                         has_search_params = True
                 except (ValueError, TypeError):
-                    return Response({
-                        'success': False,
-                        'message': 'status 参数格式错误'
-                    }, status=status.HTTP_400_BAD_REQUEST)
+                    return ApiResponse.error('status 参数格式错误',400)
 
             if create_time_start and create_time_end:
                 queryset = queryset.filter(
@@ -112,10 +105,7 @@ class DynamicFormListCreateView(APIView):
             })
 
         except Exception as e:
-            return Response({
-                'success': False,
-                'message': f'获取表单列表失败: {str(e)}'
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return ApiResponse.error(f'获取表单列表失败: {str(e)}', 500)
 
 
     @atomic_view
@@ -144,11 +134,7 @@ class DynamicFormListCreateView(APIView):
             }, status=status.HTTP_201_CREATED)
 
         message = extract_error_message(serializer.errors)
-        return Response({
-            'success': False,
-            'message': message,
-            'errors': serializer.errors
-        }, status=status.HTTP_400_BAD_REQUEST)
+        return ApiResponse.error(message, 400)
 
 
 class DynamicFormDetailView(APIView):
@@ -163,10 +149,7 @@ class DynamicFormDetailView(APIView):
     def get(self, request, pk):
         form = self.get_object(pk)
         if not form:
-            return Response({
-                'success': False,
-                'message': '表单不存在'
-            }, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error('表单不存在',404)
 
         return Response({
             'success': True,
@@ -192,10 +175,7 @@ class DynamicFormDetailView(APIView):
 
         form = self.get_object(pk)
         if not form:
-            return Response({
-                'success': False,
-                'message': '表单不存在'
-            }, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error('表单不存在',404)
 
         action = request.data.get('action', '')
 
@@ -209,11 +189,7 @@ class DynamicFormDetailView(APIView):
                     'data': DynamicFormSerializer(form).data
                 })
             message = extract_error_message(serializer.errors)
-            return Response({
-                'success': False,
-                'message': message,
-                'errors': serializer.errors
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return ApiResponse.error(message, 400)
 
         elif action == 'enable':
             form.is_active = True
@@ -234,10 +210,7 @@ class DynamicFormDetailView(APIView):
             })
 
         else:
-            return Response({
-                'success': False,
-                'message': '未知操作'
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return ApiResponse.error('未知操作',400)
 
 
 class DynamicFormDeleteView(APIView):
@@ -253,10 +226,7 @@ class DynamicFormDeleteView(APIView):
     def post(self, request, pk):
         form = self.get_object(pk)
         if not form:
-            return Response({
-                'success': False,
-                'message': '表单不存在'
-            }, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error('表单不存在',404)
 
         form.is_deleted = 1
         form.updater_id = request.my_user.id
@@ -278,10 +248,7 @@ class DynamicFormCheckCodeView(APIView):
         print(code)
 
         if not code:
-            return Response({
-                'success': False,
-                'message': '表单标识不能为空'
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return ApiResponse.error('表单标识不能为空',400)
 
         # queryset = DynamicForm.objects.filter(code=code, is_deleted=0)
         queryset = DynamicForm.objects.filter(code=code)
@@ -290,10 +257,7 @@ class DynamicFormCheckCodeView(APIView):
             try:
                 queryset = queryset.exclude(id=int(exclude_id))
             except (ValueError, TypeError):
-                return Response({
-                    'success': False,
-                    'message': 'exclude_id 参数格式错误'
-                }, status=status.HTTP_400_BAD_REQUEST)
+                return ApiResponse.error('exclude_id 参数格式错误',400)
 
         exists = queryset.exists()
 

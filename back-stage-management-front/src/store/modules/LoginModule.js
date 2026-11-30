@@ -1,4 +1,4 @@
-import { toLogin, toLogout } from "@/api/modules/login.js";
+import { toLogin, toLogout, toPhoneLogin } from "@/api/modules/login.js";
 import { resetLogoutFlag } from "@/api/ajax";
 
 export default {
@@ -63,6 +63,30 @@ export default {
             message?.error("退出登录失败，请稍后重试");
           }
         });
+    },
+    async phoneLogin({ commit, dispatch }, { loginData, router, message }) {
+      try {
+        const res = await toPhoneLogin(loginData);
+        // 后端返回结构: { success: true, data: { user: {...} } }
+        const user = res.data.data.user;
+
+        commit("setUserInfo", user);
+        resetLogoutFlag(); // ✅ 重置登出标志
+        message?.success("登录成功");
+
+        // 拉取权限与菜单
+        await dispatch("PermissionModule/fetchPermissions", null, { root: true });
+
+        // 跳转首页（加 catch 避免 Vue Router 重定向报错）
+        setTimeout(() => {
+          router.push("/").catch(() => { });
+        }, 100);
+      } catch (error) {
+        if (!error.__handled) {
+          message?.error(error.response?.data?.message || "手机号登录失败");
+        }
+        throw error; // 抛出错误让组件 catch 到，用于重置滑块
+      }
     }
   },
   getters: {

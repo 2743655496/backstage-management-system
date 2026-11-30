@@ -8,6 +8,7 @@ from utils.serializer_errors import extract_error_message
 from utils.decorators import atomic_view
 from utils.validators import strict_validate_fields
 from user_management.signals.permission_signals import permissions_changed
+from utils.response import ApiResponse
 
 
 def get_permission_schema(data=None, is_update=False):
@@ -121,7 +122,7 @@ class PermissionCreateView(APIView):
         serializer = PermissionSerializer(data=request.data)
         if not serializer.is_valid():
             message = extract_error_message(serializer.errors)
-            return Response({"message": message}, status=status.HTTP_400_BAD_REQUEST)
+            return ApiResponse.error(message,400)
 
         permission = serializer.save(creator_id=request.my_user.id if request.my_user else None)
 
@@ -161,12 +162,12 @@ class PermissionUpdateView(APIView):
         try:
             permission = Permission.objects.get(id=pk, is_deleted=0)
         except Permission.DoesNotExist:
-            return Response({"error": "权限不存在"}, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error("权限不存在",404)
 
         serializer = PermissionSerializer(permission, data=request.data, partial=True)
         if not serializer.is_valid():
             message = extract_error_message(serializer.errors)
-            return Response({"message": message}, status=status.HTTP_400_BAD_REQUEST)
+            return ApiResponse.error(message, 400)
 
         serializer.save(update_time=timezone.now())
 
@@ -187,7 +188,7 @@ class PermissionDeleteView(APIView):
         try:
             root = Permission.objects.get(pk=pk, is_deleted=0)
         except Permission.DoesNotExist:
-            return Response({"error": "权限不存在"}, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error("权限不存在",404)
 
         def get_descendants(permission):
             children = Permission.objects.filter(parent_id=permission.id, is_deleted=0)

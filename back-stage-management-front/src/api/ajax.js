@@ -49,8 +49,19 @@ service.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // 提取统一后的错误信息（兼容后端的各种返回格式）
+    const errorData = response.data || {};
+    const errmsg = errorData.message || errorData.detail || errorData.error || '请求失败，请稍后再试';
+
     // 🔑 401 未授权
     if (response.status === 401) {
+      // 🚨 单设备登录拦截：如果信息包含“其他设备”，直接强制登出，不要去刷新Token
+      if (errmsg.includes('其他地方') || errmsg.includes('下线')) {
+        
+        handleLogout(errmsg);
+        error.__handled = true;
+        return Promise.reject(error);
+      }
       if (!isRefreshing) {
         isRefreshing = true;
         try {
@@ -62,12 +73,12 @@ service.interceptors.response.use(
             return service(config);
           } else {
             clearRequestQueue();
-            handleLogout();
+            handleLogout('登录已过期');
             return Promise.reject('登录已过期');
           }
         } catch (e) {
           clearRequestQueue();
-          handleLogout();
+          handleLogout('登录已过期');
           return Promise.reject(e);
         } finally {
           isRefreshing = false;
@@ -81,7 +92,7 @@ service.interceptors.response.use(
 
     // 🚫 403 权限不足（你新增的逻辑）
     if (response.status === 403) {
-      const msg = response?.data?.detail || response?.data?.message || '您没有权限执行此操作';
+      const msg = errmsg || '您没有权限执行此操作';
       Message.error(msg);
       error.__handled = true;
       return Promise.reject(error);
@@ -89,21 +100,21 @@ service.interceptors.response.use(
 
     // ⚠️ 400 参数错误
     if (response.status === 400) {
-      const msg = response?.data?.message || '请求参数错误，请检查';
+      const msg = errmsg || '请求参数错误，请检查';
       Message.error(msg);
       error.__handled = true;
     }
 
     // 🚫 404 资源未找到
     if (response.status === 404) {
-      const msg = response?.data?.message || '请求的资源不存在';
+      const msg = errmsg || '请求的资源不存在';
       Message.error(msg);
       error.__handled = true;
     }
 
     // 🔥 500 服务器错误
     if (response.status === 500) {
-      const msg = response?.data?.message || '服务器内部错误，请稍后再试';
+      const msg = errmsg || '服务器内部错误，请稍后再试';
       Message.error(msg);
       error.__handled = true;
     }
@@ -116,7 +127,7 @@ service.interceptors.response.use(
 
     // 📦 其他错误（排除 401，避免重复提示）
     if (![400, 401, 403, 404, 500].includes(response.status)) {
-      const msg = response?.data?.message || '请求失败，请稍后再试';
+      const msg = errmsg || '请求失败，请稍后再试';
       Message.error(msg);
       error.__handled = true;
     }
@@ -132,14 +143,14 @@ function clearRequestQueue() {
 }
 
 // ✅ 统一登出处理（防止重复执行）
-function handleLogout() {
+function handleLogout(msg) {
   if (hasLoggedOut) return;
   hasLoggedOut = true;
   store.commit('LoginModule/clearUser');
   store.dispatch('PermissionModule/clearPermissions');
   store.dispatch('MenuStateModule/clearAllMenus');
   store.dispatch('LockModule/clearLock');
-  Message.error('登录已过期');
+  Message.error(msg);
   router.push({ name: 'Login' });
 }
 

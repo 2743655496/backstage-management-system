@@ -8,6 +8,7 @@ from utils.decorators import atomic_view
 from utils.serializer_errors import extract_error_message
 from utils.validators import strict_validate_fields
 from user_management.signals.permission_signals import permissions_changed
+from utils.response import ApiResponse
 
 
 
@@ -93,16 +94,10 @@ class RoleListCreateView(APIView):
             return Response(response_data)
 
         except ValueError as e:
-            return Response({
-                'success': False,
-                'message': f'参数格式错误: {str(e)}'
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return ApiResponse.error(f'参数格式错误: {str(e)}',400)
 
         except Exception as e:
-            return Response({
-                'success': False,
-                'message': f'获取角色列表失败: {str(e)}'
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return ApiResponse.error(f'获取角色列表失败: {str(e)}',500)
 
     @atomic_view
     def post(self, request):
@@ -162,11 +157,7 @@ class RoleListCreateView(APIView):
                 'data': RoleSerializer(role).data
             }, status=status.HTTP_201_CREATED)
         message = extract_error_message(serializer.errors)
-        return Response({
-            'success': False,
-            'message': message,
-            'errors': serializer.errors
-        }, status=status.HTTP_400_BAD_REQUEST)
+        return ApiResponse.error(message,400)
 
 
 class RoleDetailView(APIView):
@@ -185,10 +176,7 @@ class RoleDetailView(APIView):
         """获取角色详情"""
         role = self.get_object(pk)
         if not role:
-            return Response({
-                'success': False,
-                'message': '角色不存在'
-            }, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error('角色不存在',404)
 
         serializer = RoleSerializer(role)
 
@@ -248,10 +236,7 @@ class RoleDetailView(APIView):
 
         role = self.get_object(pk)
         if not role:
-            return Response({
-                'success': False,
-                'message': '角色不存在'
-            }, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error('角色不存在',404)
 
         action = request.data.get('action', '')
 
@@ -261,10 +246,7 @@ class RoleDetailView(APIView):
             if new_status == 0 and role.status != 0:  # 状态从启用变为禁用
                 using_users_count = role.get_using_users_count()
                 if using_users_count > 0:
-                    return Response({
-                        'success': False,
-                        'message': f'无法禁用角色，当前有 {using_users_count} 个用户正在使用此角色'
-                    }, status=status.HTTP_400_BAD_REQUEST)
+                    return ApiResponse.error(f'无法禁用角色，当前有 {using_users_count} 个用户正在使用此角色',400)
 
             serializer = RoleUpdateCreateSerializer(role, data=request.data, partial=True)
             if serializer.is_valid():
@@ -299,11 +281,7 @@ class RoleDetailView(APIView):
                     'data': RoleSerializer(role).data
                 })
             message = extract_error_message(serializer.errors)
-            return Response({
-                'success': False,
-                'message': message,
-                'errors': serializer.errors
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return ApiResponse.error(message,400)
 
         elif action == 'enable':
             # 启用角色
@@ -318,10 +296,7 @@ class RoleDetailView(APIView):
             # 禁用角色前检查是否有用户使用
             using_users_count = role.get_using_users_count()
             if using_users_count > 0:
-                return Response({
-                    'success': False,
-                    'message': f'无法禁用角色，当前有 {using_users_count} 个用户正在使用此角色'
-                }, status=status.HTTP_400_BAD_REQUEST)
+                return ApiResponse.error(f'无法禁用角色，当前有 {using_users_count} 个用户正在使用此角色',400)
             # 禁用角色
             role.status = 0
             role.save()
@@ -331,10 +306,7 @@ class RoleDetailView(APIView):
             })
 
         else:
-            return Response({
-                'success': False,
-                'message': '未知操作'
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return ApiResponse.error('未知操作',400)
 
 
 class RoleDeleteView(APIView):
@@ -353,18 +325,12 @@ class RoleDeleteView(APIView):
     def post(self, request, pk):
         role = self.get_object(pk)
         if not role:
-            return Response({
-                'success': False,
-                'message': '角色不存在'
-            }, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error('角色不存在',404)
 
             # 删除前检查是否有用户使用
         using_users_count = role.get_using_users_count()
         if using_users_count > 0:
-            return Response({
-                'success': False,
-                'message': f'无法删除角色，当前有 {using_users_count} 个用户正在使用此角色'
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return ApiResponse.error(f'无法删除角色，当前有 {using_users_count} 个用户正在使用此角色',400)
         # 软删除角色
         role.is_deleted = 1
         role.save()

@@ -29,4 +29,5 @@ urlpatterns = [
     path('qiniu_token/', QiniuAvatarTokenView.as_view()),
     # 获取私有图片临时访问链接
     path('qiniu_private_url/', QiniuPrivateUrlView.as_view()),
+
 ]

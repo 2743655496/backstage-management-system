@@ -9,6 +9,7 @@ from utils.decorators import atomic_view
 from utils.serializer_errors import extract_error_message
 from utils.validators import strict_validate_fields
 from user_management.signals.permission_signals import permissions_changed
+from utils.response import ApiResponse
 
 
 class UserListAPIView(APIView):
@@ -80,10 +81,7 @@ class UserListAPIView(APIView):
             return Response(response_data, status=status.HTTP_200_OK)
 
         except Exception as e:
-            return Response({
-                'success': False,
-                'message': f'获取用户列表失败: {str(e)}'
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return ApiResponse.error(f'获取用户列表失败: {str(e)}',500)
 
     @atomic_view
     def post(self, request):
@@ -156,17 +154,10 @@ class UserListAPIView(APIView):
                 }, status=status.HTTP_201_CREATED)
             else:
                 message = extract_error_message(serializer.errors)
-                return Response({
-                    'success': False,
-                    'message': message,
-                    'errors': serializer.errors
-                }, status=status.HTTP_400_BAD_REQUEST)
+                return ApiResponse.error(message,400)
 
         except Exception as e:
-            return Response({
-                'success': False,
-                'message': f'创建用户失败: {str(e)}'
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return ApiResponse.error(f'创建用户失败: {str(e)}',500)
 
 
 class UserDetailAPIView(APIView):
@@ -201,10 +192,7 @@ class UserDetailAPIView(APIView):
             }, status=status.HTTP_200_OK)
 
         except Exception as e:
-            return Response({
-                'success': False,
-                'message': f'获取用户详情失败: {str(e)}'
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return ApiResponse.error(f'获取用户详情失败: {str(e)}',500)
 
     @atomic_view
     def post(self, request, pk):
@@ -317,27 +305,14 @@ class UserDetailAPIView(APIView):
                     }, status=status.HTTP_200_OK)
                 else:
                     message = extract_error_message(serializer.errors)
-                    return Response({
-                        'success': False,
-                        'message': message,
-                        'errors': serializer.errors
-                    }, status=status.HTTP_400_BAD_REQUEST)
+                    return ApiResponse.error(message,400)
             else:
-                return Response({
-                    'success': False,
-                    'message': '未知操作'
-                }, status=status.HTTP_400_BAD_REQUEST)
+                return ApiResponse.error('未知操作',400)
 
         except User.DoesNotExist:
-            return Response({
-                'success': False,
-                'message': '用户不存在'
-            }, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error('用户不存在',404)
         except Exception as e:
-            return Response({
-                'success': False,
-                'message': f'操作失败: {str(e)}'
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return ApiResponse.error(f'操作失败: {str(e)}',500)
 
 
 class UserDeleteAPIView(APIView):
@@ -361,13 +336,7 @@ class UserDeleteAPIView(APIView):
             }, status=status.HTTP_200_OK)
 
         except User.DoesNotExist:
-            return Response({
-                'success': False,
-                'message': '用户不存在'
-            }, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error('用户不存在',404)
         except Exception as e:
-            return Response({
-                'success': False,
-                'message': f'删除用户失败: {str(e)}'
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return ApiResponse.error(f'删除用户失败: {str(e)}', 500)
 

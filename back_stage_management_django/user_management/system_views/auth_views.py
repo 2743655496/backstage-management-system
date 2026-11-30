@@ -2,16 +2,19 @@ import logging
 import uuid
 import jwt
 import json
+import random
+import re
 from user_management.models import User, UserRole, RolePermission, Permission, Menu
 from user_management.serializers.auth_serializers import UserLoginSerializer
 from user_management.utils.jwt_utils import JWTUtils
 from django.utils import timezone
 from rest_framework.views import APIView
-from rest_framework.response import Response
 from rest_framework import status
 from django.conf import settings
 from utils.redis_client import RedisClient
 from utils.serializer_errors import extract_error_message
+from utils.response import ApiResponse
+from rest_framework.response import Response
 
 # 获取审计日志 logger
 audit_logger = logging.getLogger('audit')
@@ -21,10 +24,10 @@ class SliderVerifyView(APIView):
     def post(self, request):
         trail = request.data.get('trail', [])
         if not trail or not isinstance(trail, list):
-            return Response({'error': '轨迹数据无效'}, status=400)
+            return ApiResponse.error("轨迹数据无效", 400)
 
         if not self._is_human_like(trail):
-            return Response({'error': '滑动行为异常'}, status=403)
+            return ApiResponse.error("滑动行为异常", 403)
 
         # 验证通过，生成一次性 token
         token = str(uuid.uuid4())
@@ -50,7 +53,7 @@ class LoginView(APIView):
     def post(self, request):
         slider_token = request.data.get('slider_token')
         if not slider_token or not RedisClient.get(f"slider_token:{slider_token}"):
-            return Response({'error': '滑块验证未通过'}, status=403)
+            return ApiResponse.error("滑块验证未通过", 403)
 
         # 验证通过后删除 token，防止复用
         RedisClient.delete(f"slider_token:{slider_token}")
@@ -66,6 +69,8 @@ class LoginView(APIView):
             user.last_login_ip = self.get_client_ip(request)
             user.save(update_fields=['last_login_time', 'last_login_ip'])
 
+            # 统一计算 refresh_token 的过期秒数（必须与 Cookie 保持一致）
+            refresh_expiry_seconds = 7 * 24 * 3600 if remember else 24 * 3600
             # 生成 token
             access_token = JWTUtils.create_access_token(user, 1)
             if remember:
@@ -73,6 +78,14 @@ class LoginView(APIView):
             else:
                 refresh_token = JWTUtils.create_refresh_token(user, 1)
 
+            # ================= 新增：单设备登录控制 =================
+            # 将最新的 refresh_token 存入 Redis。如果用户在新设备登录，这里会直接覆盖旧值
+            RedisClient.set(
+                f"user:active_session:{user.id}",
+                refresh_token,
+                ex=refresh_expiry_seconds
+            )
+            # ========================================================
             # 审计日志 - 登录成功
             audit_logger.info({
                 "event": "login_success",
@@ -126,7 +139,8 @@ class LoginView(APIView):
             "time": timezone.now().strftime("%Y-%m-%d %H:%M:%S")
         })
         message = extract_error_message(serializer.errors)
-        return Response({"message": message}, status=status.HTTP_400_BAD_REQUEST)
+        return ApiResponse.error(message, 400)
+
 
     def get_client_ip(self, request):
         x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
@@ -186,19 +200,25 @@ class TokenRefreshView(APIView):
     def post(self, request):
         refresh_token = request.COOKIES.get('refresh_token')
         if not refresh_token:
-            return Response({'code': 401, 'error': '缺少 Refresh Token'})
+            return ApiResponse.error('缺少 Refresh Token', 401)
         try:
             payload = JWTUtils.verify_token(refresh_token)
-            user = User.objects.get(id=payload['user_id'], is_deleted=0, status=1)
+            user_id = payload['user_id']
+
+            # ================= 新增：刷新时校验单设备状态 =================
+            active_refresh_token = RedisClient.get(f"user:active_session:{user_id}")
+            if active_refresh_token and active_refresh_token != refresh_token:
+                return ApiResponse.error('账号已在其他地方登录，请重新登录', 401)
+            # ==========================================================
+            user = User.objects.get(id=user_id, is_deleted=0, status=1)
         except Exception:
-            return Response({'code': 401, 'error': 'Refresh Token 无效或已过期'})
+            return ApiResponse.error('Refresh Token 无效或已过期', 401)
 
         new_access_token = JWTUtils.create_access_token(user, 1)
         response = Response({'code': 200, 'message': 'Token 已刷新'})
         response.set_cookie('access_token', new_access_token, httponly=True, secure=not settings.DEBUG,
                             samesite='Strict',
                             max_age=3600
-                            # max_age=60
                             )
         return response
 
@@ -231,6 +251,12 @@ class LogoutView(APIView):
                 pass  # 已过期，无需拉黑
             except Exception:
                 pass  # 非法 token，忽略处理
+
+        # ================= 新增：清除活跃状态记录 =================
+        user = getattr(request, 'my_user', None)
+        if user:
+            RedisClient.delete(f"user:active_session:{user.id}")
+        # ========================================================
 
         response = Response({'message': '已退出登录'})
 
@@ -335,4 +361,147 @@ class UserPermissionView(APIView):
 
         return Response(result)
 
+
+
+class SendSmsCodeView(APIView):
+    """发送短信验证码"""
+
+    def post(self, request):
+        phone = request.data.get('phone', '').strip()
+        slider_token = request.data.get('slider_token', '').strip()
+
+        # 1. 基础格式校验
+        if not re.match(r'^1[3-9]\d{9}$', phone):
+            return ApiResponse.error("请输入正确的手机号", 400)
+
+        # 2. 校验滑块（防止恶意刷短信）
+        if not slider_token or not RedisClient.get(f"slider_token:{slider_token}"):
+            return ApiResponse.error("请先完成滑块验证", 403)
+
+        # 滑块验证通过后，立刻销毁 token，防止复用
+        # RedisClient.delete(f"slider_token:{slider_token}")
+
+        # 3. 频控校验（60秒内只能发一次）
+        limit_key = f"sms_limit:{phone}"
+        if RedisClient.get(limit_key):
+            return ApiResponse.error("发送过于频繁，请稍后再试", 429)
+
+        # 4. 生成6位随机验证码
+        sms_code = str(random.randint(100000, 999999))
+
+        # 5. 存入 Redis（5分钟有效）并设置发送频控（60秒）
+        RedisClient.set(f"sms_code:{phone}", sms_code, ex=300)
+        RedisClient.set(limit_key, "1", ex=60)
+
+        # 6. TODO: 对接真实的短信服务商（如阿里云、腾讯云）发送短信
+        # send_sms(phone, sms_code)
+        print(f"\n[模拟发送短信] 手机号: {phone}, 验证码: {sms_code}\n")
+
+        return ApiResponse.success(message="验证码发送成功")
+
+
+class PhoneLoginView(APIView):
+    """手机号验证码登录（仅限已注册用户）"""
+
+    def post(self, request):
+        phone = request.data.get('phone', '').strip()
+        code = request.data.get('code', '').strip()
+        remember = request.data.get('remember', False)
+        slider_token = request.data.get('slider_token', '').strip()
+
+        # 1. 基础校验
+        if not re.match(r'^1[3-9]\d{9}$', phone):
+            return ApiResponse.error("手机号格式错误", 400)
+        if not code:
+            return ApiResponse.error("请输入验证码", 400)
+
+        # 2. 校验滑块
+        if slider_token:
+            if not RedisClient.get(f"slider_token:{slider_token}"):
+                return ApiResponse.error("滑块验证已失效", 403)
+            RedisClient.delete(f"slider_token:{slider_token}")
+
+        # 3. 校验短信验证码
+        cached_code = RedisClient.get(f"sms_code:{phone}")
+        if not cached_code:
+            return ApiResponse.error("验证码已过期，请重新获取", 400)
+        if cached_code != code:
+            return ApiResponse.error("验证码错误", 400)
+
+        # 验证成功，删除缓存中的验证码防止复用
+        RedisClient.delete(f"sms_code:{phone}")
+
+        # 4. 查询用户（移除自动注册逻辑，查不到直接报错）
+        user = User.objects.filter(phone=phone, is_deleted=0).first()
+        if not user:
+            return ApiResponse.error("该手机号尚未注册，请先前往注册页面", 404)
+
+        if user.status == 0:
+            return ApiResponse.error("该账号已被禁用，请联系管理员", 403)
+
+        # 5. 更新登录信息
+        ip = self.get_client_ip(request)
+        user.last_login_time = timezone.now()
+        user.last_login_ip = ip
+        user.save(update_fields=['last_login_time', 'last_login_ip'])
+
+        # 6. 生成 Token
+        refresh_expiry_seconds = 7 * 24 * 3600 if remember else 24 * 3600
+        access_token = JWTUtils.create_access_token(user, 1)
+        refresh_token = JWTUtils.create_refresh_token(user, 7 if remember else 1)
+
+        # 7. 单设备登录控制（覆盖旧 Token）
+        RedisClient.set(
+            f"user:active_session:{user.id}",
+            refresh_token,
+            ex=refresh_expiry_seconds
+        )
+
+        # 8. 审计日志
+        audit_logger.info({
+            "event": "phone_login_success",
+            "username": user.username,
+            "phone": phone,
+            "ip": ip,
+            "ua": request.META.get('HTTP_USER_AGENT'),
+            "time": timezone.now().strftime("%Y-%m-%d %H:%M:%S")
+        })
+
+        # 9. 构造响应并设置 Cookie
+        response = ApiResponse.success(data={
+            'user': {
+                'id': user.id,
+                'username': user.username,
+                'avatar': user.avatar,
+                'email': user.email,
+                'phone': user.phone,
+            }
+        }, message="登录成功")
+
+        response.set_cookie(
+            key='access_token',
+            value=access_token,
+            httponly=True,
+            secure=not settings.DEBUG,
+            samesite='Strict',
+            max_age=3600
+        )
+        response.set_cookie(
+            key='refresh_token',
+            value=refresh_token,
+            httponly=True,
+            secure=not settings.DEBUG,
+            samesite='Strict',
+            max_age=refresh_expiry_seconds
+        )
+
+        return response
+
+    def get_client_ip(self, request):
+        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            ip = x_forwarded_for.split(',')[0].strip()
+        else:
+            ip = request.META.get('REMOTE_ADDR').strip()
+        return ip
 

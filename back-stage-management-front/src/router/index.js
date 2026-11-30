@@ -42,6 +42,11 @@ const baseRoutes = [
         name: "QrCode",
         component: () => import('@/views/Login/QrCodeLogin.vue')
       },
+      {
+        path: '/auth/email_login',
+        name: "EmailLogin",
+        component: () => import('@/views/Login/EmailLogin.vue')
+      },
 
     ]
   },

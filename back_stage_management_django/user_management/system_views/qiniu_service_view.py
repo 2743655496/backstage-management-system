@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from utils.qiniu_utils import (
     get_upload_token,QiniuConfigError,get_private_download_url
 )
+from utils.response import ApiResponse
 
 class QiniuAvatarTokenView(APIView):
     """
@@ -14,11 +15,11 @@ class QiniuAvatarTokenView(APIView):
             data = get_upload_token(ext=ext, prefix='avatars')
             return Response({'success': True, 'data': data})
         except ValueError as e:
-            return Response({'success': False, 'message': str(e)}, status=400)
+            return ApiResponse.error(message=str(e), code=400)
         except QiniuConfigError as e:
-            return Response({'success': False, 'message': '上传服务未配置'}, status=500)
+            return ApiResponse.error(message='上传服务未配置', code=500)
         except Exception as e:  # ✅ 用 Exception 兜底
-            return Response({'success': False, 'message': f'生成凭证失败: {e}'}, status=500)
+            return ApiResponse.error(f'生成凭证失败: {e}',500)
 
 
 class QiniuPrivateUrlView(APIView):
@@ -34,7 +35,7 @@ class QiniuPrivateUrlView(APIView):
         expires = int(request.query_params.get('expires', 3600))
 
         if not key:
-            return Response({'success': False, 'message': '缺少 key 参数'}, status=400)
+            return ApiResponse.error('缺少 key 参数',400)
 
         # 如果前端传的是完整 URL，先提取出 key
         if key.startswith('http'):
@@ -55,6 +56,6 @@ class QiniuPrivateUrlView(APIView):
                 }
             })
         except QiniuConfigError:
-            return Response({'success': False, 'message': '上传服务未配置'}, status=500)
+            return ApiResponse.error('上传服务未配置',500)
         except Exception as e:
-            return Response({'success': False, 'message': f'生成签名失败: {str(e)}'}, status=500)
+            return ApiResponse.error(f'生成签名失败: {str(e)}',500)

@@ -9,6 +9,8 @@ PUBLIC_WHITELIST = {
     "/api/system/auth/slider_verify/": ["POST"],
     "/api/system/auth/refresh/": ["POST"],
     "/api/system/auth/logout/": ["POST"],
+    "/api/system/auth/send_sms/": ["POST"],
+    "/api/system/auth/phone_login/": ["POST"],
     "/api/system/qiniu_token/": ["GET"],
     "/api/system/qiniu_private_url/": ["GET"],
 }

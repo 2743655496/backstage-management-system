@@ -36,6 +36,8 @@ const api = {
     update_form:"/api/system/forms/",                //编辑表单（后面拼 pk/）
     delete_form:"/api/system/forms/",                //删除表单（后面拼 pk/delete/）
     check_form_code:"/api/system/forms/check_code/",                //标识检验接口
+    send_sms:"/api/system/auth/send_sms/",//手机号发送验证码
+    phone_login:"/api/system/auth/phone_login/",//手机号登录
 
 
 }

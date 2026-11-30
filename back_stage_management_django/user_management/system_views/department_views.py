@@ -8,6 +8,7 @@ from user_management.serializers.user_serializers import UserSimpleSerializer
 from utils.decorators import atomic_view
 from utils.serializer_errors import extract_error_message
 from utils.validators import strict_validate_fields
+from utils.response import ApiResponse
 
 
 class DepartmentListView(APIView):
@@ -52,24 +53,23 @@ class DepartmentCreateView(APIView):
         serializer = DepartmentSerializer(data=request.data)
         if serializer.is_valid():
             if Department.objects.filter(name=serializer.validated_data["name"], is_deleted=0).exists():
-                return Response({"message": "部门名称已存在"}, status=status.HTTP_400_BAD_REQUEST)
+                return ApiResponse.error("部门名称已存在",400)
             if Department.objects.filter(code=serializer.validated_data["code"], is_deleted=0).exists():
-                return Response({"message": "部门编码已存在"}, status=status.HTTP_400_BAD_REQUEST)
+                return ApiResponse.error("部门编码已存在", 400)
                 # 🔒 禁止设置已删除部门为上级
             parent_id = serializer.validated_data.get("parent_id")
             if parent_id:
                 try:
                     parent = Department.objects.get(id=parent_id)
                     if parent.is_deleted:
-                        return Response({"message": "上级部门已被删除，无法设置"},
-                                        status=status.HTTP_400_BAD_REQUEST)
+                        return ApiResponse.error("上级部门已被删除，无法设置",400)
                 except Department.DoesNotExist:
-                    return Response({"message": "上级部门不存在"}, status=status.HTTP_400_BAD_REQUEST)
+                    return ApiResponse.error("上级部门不存在", 400)
 
             dept = serializer.save(creator_id=request.my_user.id)
             return Response({"message": "部门创建成功", "department_id": dept.id}, status=status.HTTP_201_CREATED)
         message = extract_error_message(serializer.errors)
-        return Response({"message": message}, status=status.HTTP_400_BAD_REQUEST)
+        return ApiResponse.error(message, 400)
 
 
 class DepartmentUpdateView(APIView):
@@ -91,7 +91,7 @@ class DepartmentUpdateView(APIView):
         try:
             dept = Department.objects.get(id=dept_id, is_deleted=0)
         except Department.DoesNotExist:
-            return Response({"error": "部门不存在"}, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error("部门不存在",404)
 
         # ✅ 禁用前检查是否有员工
         if request.data.get("status") == 0:
@@ -108,15 +108,15 @@ class DepartmentUpdateView(APIView):
 
             has_users = User.objects.filter(department_id__in=dept_ids, is_deleted=0).exists()
             if has_users:
-                return Response({"message": "该部门及其子部门下存在员工，无法禁用"}, status=status.HTTP_400_BAD_REQUEST)
+                return ApiResponse.error("该部门及其子部门下存在员工，无法禁用",400)
 
         # ✅ 唯一性校验
         if "name" in request.data and Department.objects.filter(name=request.data["name"], is_deleted=0).exclude(
                 id=dept_id).exists():
-            return Response({"message": "部门名称已存在"}, status=status.HTTP_400_BAD_REQUEST)
+            return ApiResponse.error("部门名称已存在", 400)
         if "code" in request.data and Department.objects.filter(code=request.data["code"], is_deleted=0).exclude(
                 id=dept_id).exists():
-            return Response({"message": "部门编码已存在"}, status=status.HTTP_400_BAD_REQUEST)
+            return ApiResponse.error("部门编码已存在", 400)
 
         # ✅ 更新
         serializer = DepartmentSerializer(dept, data=request.data, partial=True)
@@ -124,7 +124,7 @@ class DepartmentUpdateView(APIView):
             serializer.save(update_time=timezone.now())
             return Response({"message": "部门更新成功"})
         message = extract_error_message(serializer.errors)
-        return Response({"message": message}, status=status.HTTP_400_BAD_REQUEST)
+        return ApiResponse.error(message, 400)
 
 
 class DepartmentDeleteView(APIView):
@@ -133,7 +133,7 @@ class DepartmentDeleteView(APIView):
         try:
             root_dept = Department.objects.get(id=dept_id, is_deleted=0)
         except Department.DoesNotExist:
-            return Response({"message": "部门不存在"}, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error("部门不存在",404)
 
         # ✅ 递归获取所有子部门
         def get_descendants(dept):
@@ -150,7 +150,7 @@ class DepartmentDeleteView(APIView):
         # ✅ 检查是否有员工属于这些部门
         has_users = User.objects.filter(department_id__in=dept_ids, is_deleted=0).exists()
         if has_users:
-            return Response({"message": "该部门或子部门下存在员工，无法删除"}, status=status.HTTP_400_BAD_REQUEST)
+            return ApiResponse.error("该部门或子部门下存在员工，无法删除", 400)
 
         # ✅ 执行逻辑删除
         Department.objects.filter(id__in=dept_ids).update(is_deleted=1, update_time=timezone.now())

@@ -7,6 +7,7 @@ from user_management.models import Menu, Permission, RolePermission
 from user_management.serializers.menu_serializers import MenuSerializer, MenuTreeSerializer
 from utils.serializer_errors import extract_error_message
 from utils.validators import strict_validate_fields
+from utils.response import ApiResponse
 
 # 在 views.py 顶部定义菜单字段验证规则
 MENU_CREATE_SCHEMA = {
@@ -148,9 +149,7 @@ class MenuCreateView(APIView):
             }, status=status.HTTP_201_CREATED)
 
         except Exception as e:
-            return Response({
-                "message": f"菜单创建失败: {str(e)}"
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return ApiResponse.error(f"菜单创建失败: {str(e)}",500)
 
     def _create_menu_permission(self, menu, creator_id):
         """创建菜单权限"""
@@ -195,25 +194,20 @@ class MenuUpdateView(APIView):
         try:
             menu = Menu.objects.get(id=menu_id, is_deleted=0)
         except Menu.DoesNotExist:
-            return Response({"error": "菜单不存在"}, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error("菜单不存在",404)
 
         serializer = MenuSerializer(menu, data=request.data, partial=True)
 
         if not serializer.is_valid():
             message = extract_error_message(serializer.errors)
-            return Response({
-                "message": message,
-                "errors": serializer.errors
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return ApiResponse.error(message, 400)
 
         try:
             serializer.save(update_time=timezone.now())
             return Response({"message": "菜单更新成功"})
 
         except Exception as e:
-            return Response({
-                "message": f"菜单更新失败: {str(e)}"
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return ApiResponse.error(f"菜单更新失败: {str(e)}",500)
 
 
 class MenuDeleteView(APIView):
@@ -223,7 +217,7 @@ class MenuDeleteView(APIView):
         try:
             root_menu = Menu.objects.get(id=menu_id, is_deleted=0)
         except Menu.DoesNotExist:
-            return Response({"error": "菜单不存在"}, status=status.HTTP_404_NOT_FOUND)
+            return ApiResponse.error("菜单不存在",404)
 
         # 获取所有子菜单（递归）
         def get_descendants(menu):

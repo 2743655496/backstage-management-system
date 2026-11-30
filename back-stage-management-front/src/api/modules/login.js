@@ -44,3 +44,17 @@ export const toGetPermission = () => {
 }
 
 
+/**
+ * 手机号发送验证码
+ */
+export const toSendSms = (data) => {
+  return ajax.post(base.send_sms, data)
+}
+
+/**
+ * 手机号登录
+ */
+export const toPhoneLogin = (data) => {
+  return ajax.post(base.phone_login, data)
+}
+

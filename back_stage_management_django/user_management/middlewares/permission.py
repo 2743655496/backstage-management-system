@@ -1,6 +1,5 @@
 # middlewares/permission.py
 import json
-from django.http import JsonResponse
 from django.urls import resolve
 from django.utils.deprecation import MiddlewareMixin
 from utils.redis_client import RedisClient
@@ -10,6 +9,7 @@ from .whitelist import (
     LOGIN_ONLY_WHITELIST,
     PERMISSION_DEPENDENCY_MAP
 )
+from utils.response import json_response_error
 
 
 class PermissionMiddleware(MiddlewareMixin):
@@ -34,7 +34,7 @@ class PermissionMiddleware(MiddlewareMixin):
         # 未登录 → 401（JWT 中间件兜底）
         user = getattr(request, 'my_user', None)
         if not user:
-            return JsonResponse({"error": "未登录"}, status=401)
+            return json_response_error('未登录', 401)
 
         # LOGIN_ONLY 白名单（需要登录，但无需权限）
         if path in LOGIN_ONLY_WHITELIST:
@@ -62,7 +62,5 @@ class PermissionMiddleware(MiddlewareMixin):
                         if cmp_path in pass_paths:
                             return None
 
-        return JsonResponse({
-            "error": "无权限访问该接口",
-            "detail": f"需要权限：{normalized_path} [{method}]"
-        }, status=403)
+        return json_response_error('无权限访问该接口', 403)
+

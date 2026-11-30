@@ -305,3 +305,13 @@ CORS_ALLOW_HEADERS = list(default_headers)
 MEDIA_ROOT = os.environ.get("MEDIA_ROOT", "E:\\web_work\\back-stage-management\\back-stage-management-front\\public")
 
 STATIC_ROOT = os.path.join(BASE_DIR, "static")
+
+
+# 邮箱配置
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.qq.com'          # QQ邮箱服务器
+EMAIL_PORT = 465                    # SSL 端口
+EMAIL_USE_SSL = True                # 使用 SSL 加密
+EMAIL_HOST_USER = 'your_email@qq.com' # 你的发件邮箱
+EMAIL_HOST_PASSWORD = 'xxxxxx'      # 邮箱授权码（不是登录密码！去QQ邮箱设置里开启SMTP获取）
+DEFAULT_FROM_EMAIL = '系统管理员 <your_email@qq.com>'
